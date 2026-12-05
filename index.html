@@ -4,39 +4,242 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PDF All-in-One</title>
+<title>PDF All-in-One - Free PDF Tools</title>
+<meta name="description" content="Merge, split, rotate and convert JPG to PDF online for free.">
+<script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:Arial,sans-serif;background:#f5f5f7;color:#222}
 header{background:white;padding:22px;color:#e5322d;font-size:25px;font-weight:bold}
 .hero{text-align:center;padding:45px 20px}
-h1{font-size:36px;margin-bottom:15px}
-.tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px;max-width:1200px;margin:auto;padding:20px}
-.tool{background:white;padding:30px;border:1px solid #ddd;border-radius:12px}
-.tool:hover{border-color:#e5322d}
-.tool span{font-size:40px}
-h2{font-size:20px}
+h1{font-size:36px}
 p{color:#666;line-height:1.6}
-footer{text-align:center;padding:40px}
+.tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px;max-width:1200px;margin:auto;padding:20px}
+.tool{background:white;padding:30px;border:1px solid #ddd;border-radius:12px;cursor:pointer;text-align:left;color:#222}
+.tool:hover{border-color:#e5322d;box-shadow:0 5px 20px #0001}
+.tool span{font-size:40px}
+.tool h2{font-size:20px}
+.soon{opacity:.6;cursor:default}
+small{color:#777}
+#panel{max-width:650px;margin:25px auto;padding:30px;background:white;border-radius:14px;text-align:center}
+input,select{padding:15px;margin:10px 0;max-width:100%}
+.action{background:#e5322d;color:white;border:0;border-radius:8px;padding:15px 25px;font-size:17px;cursor:pointer}
+.action:disabled{opacity:.5}
+footer{text-align:center;padding:40px;color:#666}
 </style>
 </head>
 <body>
 <header>PDF All-in-One</header>
 <section class="hero">
 <h1>Every PDF tool you need</h1>
-<p>Simple, fast and easy online PDF tools.</p>
+<p>Free, fast and easy online PDF tools.</p>
+<p>Process your files directly in your browser.</p>
 </section>
-<section class="tools">
-<div class="tool"><span>📑</span><h2>Merge PDF</h2><p>Combine multiple PDF files.</p></div>
-<div class="tool"><span>✂️</span><h2>Split PDF</h2><p>Separate PDF pages.</p></div>
-<div class="tool"><span>📦</span><h2>Compress PDF</h2><p>Reduce PDF file size.</p></div>
-<div class="tool"><span>📝</span><h2>PDF to Word</h2><p>Convert PDF into Word.</p></div>
-<div class="tool"><span>📄</span><h2>Word to PDF</h2><p>Convert Word into PDF.</p></div>
-<div class="tool"><span>🖼️</span><h2>JPG to PDF</h2><p>Convert images into PDF.</p></div>
-<div class="tool"><span>📊</span><h2>PDF to Excel</h2><p>Convert PDF into spreadsheets.</p></div>
-<div class="tool"><span>🔄</span><h2>Rotate PDF</h2><p>Change page orientation.</p></div>
-<div class="tool"><span>🔒</span><h2>Protect PDF</h2><p>Secure your PDF files.</p></div>
+
+<section class="tools" id="tools">
+<button class="tool" onclick="openTool('merge')">
+<span>📑</span><h2>Merge PDF</h2>
+<p>Combine multiple PDF files.</p>
+</button>
+
+<button class="tool" onclick="openTool('split')">
+<span>✂️</span><h2>Split PDF</h2>
+<p>Extract selected PDF pages.</p>
+</button>
+
+<button class="tool soon" disabled>
+<span>📦</span><h2>Compress PDF</h2>
+<small>Coming soon</small>
+</button>
+
+<button class="tool soon" disabled>
+<span>📝</span><h2>PDF to Word</h2>
+<small>Coming soon</small>
+</button>
+
+<button class="tool soon" disabled>
+<span>📄</span><h2>Word to PDF</h2>
+<small>Coming soon</small>
+</button>
+
+<button class="tool" onclick="openTool('jpg')">
+<span>🖼️</span><h2>JPG to PDF</h2>
+<p>Convert JPG and PNG images into PDF.</p>
+</button>
+
+<button class="tool soon" disabled>
+<span>📊</span><h2>PDF to Excel</h2>
+<small>Coming soon</small>
+</button>
+
+<button class="tool" onclick="openTool('rotate')">
+<span>🔄</span><h2>Rotate PDF</h2>
+<p>Change PDF page orientation.</p>
+</button>
+
+<button class="tool soon" disabled>
+<span>🔒</span><h2>Protect PDF</h2>
+<small>Coming soon</small>
+</button>
 </section>
+
+<section id="panel" hidden>
+<button onclick="goBack()">← All Tools</button>
+<h2 id="toolTitle"></h2>
+<p id="instructions"></p>
+<input type="file" id="files">
+<div id="options"></div>
+<br>
+<button class="action" id="process" onclick="processFiles()">Process PDF</button>
+<p id="status" role="status"></p>
+</section>
+
 <footer>© 2026 PDF All-in-One</footer>
+
+<script>
+let mode='';
+const el=id=>document.getElementById(id);
+
+function openTool(type){
+mode=type;
+el('tools').hidden=true;
+el('tools').style.display='none';
+el('panel').hidden=false;
+el('files').value='';
+el('status').textContent='';
+el('options').innerHTML='';
+el('files').multiple=type==='merge'||type==='jpg';
+el('files').accept=type==='jpg'?'.jpg,.jpeg,.png':'application/pdf,.pdf';
+
+const names={
+merge:'Merge PDF',
+split:'Split PDF',
+jpg:'JPG to PDF',
+rotate:'Rotate PDF'
+};
+
+const instructions={
+merge:'Select two or more PDF files.',
+split:'Select a PDF and enter the pages to extract.',
+jpg:'Select JPG or PNG images.',
+rotate:'Select a PDF and choose the rotation angle.'
+};
+
+el('toolTitle').textContent=names[type];
+el('instructions').textContent=instructions[type];
+
+if(type==='split'){
+el('options').innerHTML='<label>Pages: <input id="pages" placeholder="1-3,5"></label>';
+}
+
+if(type==='rotate'){
+el('options').innerHTML='<label>Rotation: <select id="angle"><option value="90">90°</option><option value="180">180°</option><option value="270">270°</option></select></label>';
+}
+
+el('panel').scrollIntoView({behavior:'smooth'});
+}
+
+function goBack(){
+el('panel').hidden=true;
+el('tools').hidden=false;
+el('tools').style.display='grid';
+}
+
+function download(bytes,name){
+const blob=new Blob([bytes],{type:'application/pdf'});
+const url=URL.createObjectURL(blob);
+const a=document.createElement('a');
+a.href=url;
+a.download=name;
+document.body.appendChild(a);
+a.click();
+a.remove();
+setTimeout(()=>URL.revokeObjectURL(url),30000);
+}
+
+async function processFiles(){
+const files=Array.from(el('files').files);
+const status=el('status');
+const button=el('process');
+
+if(!files.length){
+status.textContent='Please select a file.';
+return;
+}
+
+if(mode==='merge'&&files.length<2){
+status.textContent='Please select at least two PDFs.';
+return;
+}
+
+button.disabled=true;
+status.textContent='Processing...';
+
+try{
+const {PDFDocument,degrees}=PDFLib;
+let output=await PDFDocument.create();
+
+if(mode==='merge'){
+for(const file of files){
+const pdf=await PDFDocument.load(await file.arrayBuffer());
+const pages=await output.copyPages(pdf,pdf.getPageIndices());
+pages.forEach(page=>output.addPage(page));
+}
+}
+
+if(mode==='split'){
+const pdf=await PDFDocument.load(await files[0].arrayBuffer());
+const count=pdf.getPageCount();
+const parts=el('pages').value.split(',');
+let indices=[];
+
+for(const part of parts){
+const match=part.trim().match(/^(\d+)(?:\s*-\s*(\d+))?$/);
+if(!match)throw new Error('Enter valid pages, for example 1-3,5.');
+const start=Number(match[1]);
+const end=Number(match[2]||match[1]);
+if(start<1||end>count||start>end)throw new Error('Invalid page range.');
+for(let i=start;i<=end;i++)indices.push(i-1);
+}
+
+indices=[...new Set(indices)];
+const pages=await output.copyPages(pdf,indices);
+pages.forEach(page=>output.addPage(page));
+}
+
+if(mode==='jpg'){
+for(const file of files){
+const bytes=await file.arrayBuffer();
+const image=/\.png$/i.test(file.name)?
+await output.embedPng(bytes):
+await output.embedJpg(bytes);
+
+const scale=Math.min(595/image.width,842/image.height,1);
+const width=image.width*scale;
+const height=image.height*scale;
+const page=output.addPage([width,height]);
+page.drawImage(image,{x:0,y:0,width,height});
+}
+}
+
+if(mode==='rotate'){
+output=await PDFDocument.load(await files[0].arrayBuffer());
+const angle=Number(el('angle').value);
+output.getPages().forEach(page=>{
+page.setRotation(degrees((page.getRotation().angle+angle)%360));
+});
+}
+
+const bytes=await output.save();
+download(bytes,mode+'-pdf-all-in-one.pdf');
+status.textContent='Success! Your PDF is ready.';
+
+}catch(error){
+status.textContent='Error: '+error.message;
+}finally{
+button.disabled=false;
+}
+}
+</script>
 </body>
 </html>
